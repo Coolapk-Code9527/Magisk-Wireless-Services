@@ -1,0 +1,7 @@
+id=wireless_http
+name=开启无线HTTP传输服务
+version=v2.0.0
+versionCode=200
+author=㐅代号:9527
+description=[待启动] 无线HTTP只读下载服务（局域网绑定，默认需认证）
+updateJson=https://raw.githubusercontent.com/Coolapk-Code9527/Magisk-Wireless-Services/main/http/update.json

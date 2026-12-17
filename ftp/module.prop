@@ -1,0 +1,7 @@
+id=wireless_ftp
+name=开启无线FTP服务
+version=v2.0.0
+versionCode=200
+author=㐅代号:9527
+description=[未启用]无线FTP服务
+updateJson=https://raw.githubusercontent.com/Coolapk-Code9527/Magisk-Wireless-Services/main/ftp/update.json

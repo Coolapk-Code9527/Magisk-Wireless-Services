@@ -1,0 +1,7 @@
+id=wireless_adb
+name=无线 ADB（Legacy TCP）
+version=v2.0.0
+versionCode=200
+author=㐅代号:9527
+description=[未启用] 无线 ADB：重启或点操作开启，默认仅允许私网来源
+updateJson=https://raw.githubusercontent.com/Coolapk-Code9527/Magisk-Wireless-Services/main/adb/update.json

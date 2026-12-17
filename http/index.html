@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>HTTP 文件传输</title>
+    <style>
+        /* --- 样式变量与深色模式 --- */
+        :root {
+            --bg-color: #f5f5f7;
+            --card-bg: #ffffff;
+            --text-main: #1d1d1f;
+            --text-sub: #86868b;
+            --input-bg: #ffffff;
+            --input-border: #d2d2d7;
+            --btn-bg: #007aff;
+            --btn-hover: #0071e3;
+            --btn-text: #ffffff;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #000000;
+                --card-bg: #1c1c1e;
+                --text-main: #f5f5f7;
+                --text-sub: #86868b;
+                --input-bg: #2c2c2e;
+                --input-border: #424245;
+                --btn-bg: #0a84ff;
+                --btn-hover: #007aff;
+                --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            }
+        }
+
+        /* --- 布局样式 --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: background-color 0.3s;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 420px;
+            text-align: left;
+            transition: background-color 0.3s;
+        }
+
+        h2 { margin-top: 0; font-weight: 600; text-align: center; margin-bottom: 25px;}
+
+        .form-group { margin-bottom: 20px; }
+        
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+            margin-left: 4px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            background-color: var(--input-bg);
+            color: var(--text-main);
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+            -webkit-appearance: none;
+        }
+
+        input[type="text"]:focus { border-color: var(--btn-bg); }
+
+        button {
+            background-color: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        button:active { transform: scale(0.98); background-color: var(--btn-hover); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .tip {
+            margin-top: 25px;
+            font-size: 13px;
+            color: var(--text-sub);
+            line-height: 1.5;
+            background: rgba(128, 128, 128, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        /* --- 消息提示框 --- */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 12px 20px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 14px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+        #toast.error { background-color: #ff3b30; }
+        #toast.success { background-color: #34c759; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>HTTP 文件下载</h2>
+    
+    <div class="form-group">
+        <label for="dirPath">目录路径 (可选)</label>
+        <input type="text" id="dirPath" 
+               placeholder="例如: Download 或 DCIM/Camera"
+               autocomplete="off" 
+               autocorrect="off" 
+               autocapitalize="off" 
+               spellcheck="false">
+    </div>
+
+    <div class="form-group">
+        <label for="fileName">文件名 (必填)</label>
+        <input type="text" id="fileName" 
+               placeholder="例如: video.mp4"
+               autocomplete="off" 
+               autocorrect="off" 
+               autocapitalize="off" 
+               spellcheck="false">
+    </div>
+
+    <button id="dlBtn" onclick="handleDownload()">下载文件</button>
+
+    <div class="tip">
+        <strong>提示：</strong><br>
+        1. 根目录为 config.sh 中配置的 ROOT<br>
+        2. 严格区分大小写 (如 .JPG 和 .jpg)<br>
+        3. 路径输入时无需首尾斜杠
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+    const dirInput = document.getElementById("dirPath");
+    const fileInput = document.getElementById("fileName");
+    const dlBtn = document.getElementById("dlBtn");
+
+    // localStorage 在隐私模式/禁用存储时可能抛错，记忆目录失败不能中断下载
+    function storageGet(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function storageSet(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) { /* 忽略 */ }
+    }
+
+    // 加载历史路径
+    window.onload = function() {
+        const lastDir = storageGet("http_last_dir");
+        if (lastDir) {
+            dirInput.value = lastDir;
+        }
+    };
+
+    async function handleDownload() {
+        let dir = dirInput.value;
+        let name = fileInput.value;
+
+        if (!name) {
+            showToast("请输入文件名", "error");
+            return;
+        }
+
+        // 防止路径遍历：仅当某个路径段恰好为 .. 时拦截，文件名中的 .. 不误伤
+        const hasDotDotSegment = (value) => value.replace(/\\/g, '/').split('/').some(seg => seg === '..');
+        if (hasDotDotSegment(dir) || hasDotDotSegment(name)) {
+            showToast("检测到非法路径字符 (..)", "error");
+            return;
+        }
+
+        storageSet("http_last_dir", dir);
+
+        // 路径处理：替换反斜杠，按段分割后编码；不 trim，保留首尾空格的文件/目录名
+        let finalPath = "";
+        if (dir !== "") {
+            const parts = dir.replace(/\\/g, '/').split('/');
+            const cleanParts = parts
+                .filter(p => p.length > 0)
+                .map(encodeURIComponent);
+            
+            if (cleanParts.length > 0) {
+                finalPath = cleanParts.join('/') + '/';
+            }
+        }
+        
+        finalPath += encodeURIComponent(name);
+
+        const fileUrl = window.location.origin + '/' + finalPath;
+
+        setLoading(true);
+
+        // 设置请求超时 (15秒，慢存储/大文件预检更宽容)
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+        try {
+            // 预检文件是否存在 (HEAD请求)
+            const response = await fetch(fileUrl, { 
+                method: 'HEAD',
+                signal: controller.signal 
+            });
+
+            clearTimeout(timeoutId);
+
+            if (response.ok) {
+                triggerDownload(fileUrl, name);
+                showToast("开始下载...", "success");
+            } else {
+                if (response.status === 404) {
+                    showToast("文件未找到 (404)，请核对大小写", "error");
+                } else if (response.status === 403) {
+                    showToast("无权访问该文件 (403)", "error");
+                } else {
+                    showToast("服务器错误: " + response.status, "error");
+                }
+            }
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                showToast("请求超时，请检查网络", "error");
+            } else {
+                console.error(error);
+                showToast("连接失败，请检查服务", "error");
+            }
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    // 动态创建标签触发下载
+    function triggerDownload(url, filename) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    }
+
+    // UI 反馈
+    function showToast(message, type = "normal") {
+        const toast = document.getElementById("toast");
+        toast.className = "show " + type;
+        toast.innerText = message;
+        setTimeout(function(){ 
+            toast.className = toast.className.replace("show", ""); 
+        }, 3000);
+    }
+
+    function setLoading(isLoading) {
+        if (isLoading) {
+            dlBtn.disabled = true;
+            dlBtn.innerText = "正在查找...";
+        } else {
+            dlBtn.disabled = false;
+            dlBtn.innerText = "下载文件";
+        }
+    }
+
+    // 回车键监听
+    document.addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            handleDownload();
+        }
+    });
+</script>
+
+</body>
+</html>
